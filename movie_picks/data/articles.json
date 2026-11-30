@@ -1,0 +1,9 @@
+{
+  "_comment": "Leading articles ignored by the 'title without article' sort, keyed by ISO 639-1 language code. Add a word or a language here; no code change is needed. An entry ending in an apostrophe (l') is an elided article that attaches directly to the next word.",
+  "en": ["a", "an", "the"],
+  "fr": ["le", "la", "les", "l'", "un", "une", "des"],
+  "es": ["el", "la", "los", "las", "un", "una", "unos", "unas"],
+  "de": ["der", "die", "das", "ein", "eine"],
+  "it": ["il", "lo", "la", "i", "gli", "le", "l'", "un", "uno", "una", "un'"],
+  "pt": ["o", "a", "os", "as", "um", "uma"]
+}

@@ -1,0 +1,67 @@
+{
+  "year": 2024,
+  "generated_at_utc": "2026-11-30T23:41:59+00:00",
+  "outputs": [
+    "top_movies_2024.csv",
+    "similar_movies_2024.csv"
+  ],
+  "best_ranking": {
+    "strategy": "bayesian_rating",
+    "movies_released_that_year": 20001,
+    "pool_size": 300,
+    "eligible_movies": 300,
+    "min_votes": 50,
+    "mean_rating_C": 6.643,
+    "prior_votes_m": 1490.8,
+    "prior_quantile": 0.75,
+    "min_prior_votes": 300.0,
+    "best_possible_outsider_score": 7.1383,
+    "lowest_selected_score": 7.2177,
+    "pool_limit_cannot_change_result": true
+  },
+  "sort_orders": {
+    "votes_desc": "Number of votes, highest first",
+    "title": "Full title, leading article included",
+    "title_ignoring_article": "Title with a leading article ignored"
+  },
+  "settings": {
+    "language": "en-US",
+    "top_n": 10,
+    "similar_per_movie": 3,
+    "min_runtime_minutes": 40,
+    "pool_size": 300,
+    "min_votes": 50,
+    "prior_quantile": 0.75,
+    "min_prior_votes": 300.0,
+    "candidate_min_votes": 200,
+    "cast_size": 5,
+    "genre_recall_pages": 2,
+    "shortlist_size": 60,
+    "max_per_collection": 1,
+    "unique_across_sources": true,
+    "feature_weights": {
+      "keywords": 1.0,
+      "genres": 2.0,
+      "director": 0.5,
+      "cast": 0.5
+    },
+    "max_workers": 16,
+    "requests_per_second": 40.0,
+    "request_timeout_seconds": 15.0,
+    "max_retries": 4,
+    "cache_ttl_hours": 24.0,
+    "articles_file": "articles.json",
+    "ignored_keywords_file": "ignored_keywords.json",
+    "cache_file": "tmdb.sqlite"
+  },
+  "api_usage": {
+    "network_requests": 723,
+    "cache_hits": 38,
+    "retries": 0
+  },
+  "timings": {
+    "best_movies_seconds": 1.15,
+    "similar_movies_seconds": 17.86,
+    "total_seconds": 19.0
+  }
+}
