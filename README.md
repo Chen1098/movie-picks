@@ -1,314 +1,254 @@
 # Movie Picks
 
-Given a year, this program asks [TMDB](https://www.themoviedb.org/documentation/api) for
-that year's movies and writes:
+Give it a year. It asks [TMDB](https://www.themoviedb.org/documentation/api) for that
+year's movies and writes two CSV files:
 
-1. `top_movies_<year>.csv` – the 10 best movies of the year, in three sort orders.
-2. `similar_movies_<year>.csv` – 3 similar movies for each of those 10 (30 rows), with the
-   evidence behind every pick.
-3. `run_manifest_<year>.json` – the parameters, API usage and timings of the run.
+- `top_movies_<year>.csv` has the 10 best movies, listed in three sort orders.
+- `similar_movies_<year>.csv` has 3 similar movies for each of the 10, with the reasons.
 
-Real output for 2024 is in [`sample_output/`](sample_output), so you can see the result
-without running anything.
+It also writes `run_manifest_<year>.json`, which records the settings and request counts
+of the run. Output for 2024 is in [`sample_output/`](sample_output).
 
 ## How to run it
 
-Requires Python 3.10+ (developed on 3.12) and one dependency, `requests`.
+You need Python 3.10 or newer. The only dependency is `requests`.
 
 ```
 pip install -r requirements.txt
-cp .env.example .env            # then paste your TMDB v3 API key into .env
-python -m movie_picks 2024      # writes to ./output
+cp .env.example .env          # then put your TMDB v3 API key in .env
+python -m movie_picks 2024    # writes to ./output
 ```
 
-The key can also be supplied as the `TMDB_API_KEY` environment variable.
-`python -m movie_picks --help` lists the options (`--output-dir`, `--top-n`,
-`--similar-per-movie`, `--max-per-franchise`, `--no-cache`, `--refresh`).
+The key can also be set as the `TMDB_API_KEY` environment variable.
+`python -m movie_picks --help` lists the options.
 
-Tests use an in-memory fake of TMDB, so they need neither a key nor a network:
+To run the tests:
 
 ```
-python -m unittest discover -s tests -t .      # 76 tests, well under a second
+python -m unittest discover -s tests -t .
 ```
+
+There are 76. They replace the HTTP layer with an in-memory catalogue, so the results
+are the same on every run and no API key is needed. The checks against the live API are
+separate scripts in `eval/`, described under "Checking it" below.
 
 ## What "best" means
 
-**Bayesian (shrunken) rating**, the approach IMDb uses for its Top 250:
+I rank by a weighted rating. It is the formula IMDb uses for its Top 250:
 
 ```
 score = v/(v+m) * R  +  m/(v+m) * C
 ```
 
-`R` is the movie's average rating, `v` its vote count, `C` the mean rating of the year's
-pool and `m` the prior weight in votes. A movie with few votes is pulled toward the
-average; a movie with many votes keeps its own rating.
+`R` is the movie's average rating and `v` is its number of votes. `C` is the average
+rating across the year's movies. `m` is how many votes it takes before I trust a movie's
+own rating over the average. A movie with few votes ends up close to `C`. A movie with
+many votes keeps its own rating.
 
-Sorting by raw rating is not an option. This is what it returns
-(`python -m eval.best_comparison 2024`):
+I did not sort by raw rating because for 2024 that gives three movies rated 10.0 by one
+voter each.
 
-| # | Highest raw rating (2024) | rating | votes | This program | rating | votes |
-|---|---|---|---|---|---|---|
-| 1 | Top 10 staTues tHat CriEd bloOd | 10.0 | 1 | The Wild Robot | 8.3 | 6,910 |
-| 2 | Another Day | 10.0 | 1 | Dune: Part Two | 8.1 | 9,104 |
-| 3 | Il furto di smash | 10.0 | 1 | Flow | 8.0 | 3,211 |
+Movies with few votes are handled in three ways:
 
-How movies with very few votes are handled, in three layers:
+- A movie with fewer than 50 votes is not considered. Some early years (1920, for
+  example) do not have 10 movies above that line. For those I take the 10 most-voted.
+- `m` is the 75th percentile of vote counts among the year's 300 most-voted movies, and
+  never less than 300. For 2024 it is about 1,500.
+- Movies shorter than 40 minutes are left out. Without this, short films make the list.
 
-- **Eligibility:** fewer than 50 votes means not eligible. If a year has fewer than 10
-  eligible movies (1920, for example), its 10 most-voted movies are used instead.
-- **Shrinkage:** `m` is the 75th percentile of the pool's vote counts, so it adapts to the
-  year (about 1,500 votes for 2024, 600 for 1994). It never goes below 300, because an
-  average of a few dozen votes is unreliable in any year.
-- **Feature films only:** runtime of at least 40 minutes (the Academy's definition).
-  Without this, Pixar shorts enter the list.
+I only look at the year's 300 most-voted movies. The program checks that this is enough.
+A movie outside the 300 has fewer votes than the 300th, so I can work out the highest
+score it could reach if it were rated a perfect 10. If that is below the 10th place
+score, looking at more movies would not change the top 10. The manifest records the
+result of this check.
 
-The pool is the year's 300 most-voted movies (15 requests). The run then *checks* that
-this cut-off did not change the answer: a movie outside the pool has at most as many votes
-as the pool's last entry, so its best possible score (a perfect 10) is known. If that
-bound is below the 10th pick's score, the top 10 is exact. The manifest records it as
-`pool_limit_cannot_change_result`.
+## The first CSV
 
-## The first CSV: three sort orders in one file
+The file has 30 rows: the 10 movies, three times. The `sort_order` column says which
+ordering a row belongs to, and `position` is its place in that ordering.
 
-**Layout: "long" format.** The 10 movies appear three times, 30 rows in all. The
-`sort_order` column says which ordering a row belongs to and `position` its place in it.
+| sort_order | position | title | sorted_by_value | vote_count |
+|---|---|---|---|---|
+| votes_desc | 1 | Deadpool & Wolverine | 9922 | 9922 |
+| title | 8 | The Count of Monte Cristo | the count of monte cristo | 2208 |
+| title_ignoring_article | 1 | The Count of Monte Cristo | count of monte cristo | 2208 |
 
-| sort_order | position | title | sorted_by_value | vote_count | … |
-|---|---|---|---|---|---|
-| votes_desc | 1 | Deadpool & Wolverine | 9922 | 9922 | |
-| title | 8 | The Count of Monte Cristo | the count of monte cristo | 2208 | |
-| title_ignoring_article | 1 | The Count of Monte Cristo | count of monte cristo | 2208 | |
+I chose one table over three blocks side by side. With a single header row, the file
+can be filtered in Excel or loaded with pandas or SQL as it is. `sorted_by_value` shows
+the value each row was sorted on, so you can see what the article removal did.
 
-Why this layout: one header and one schema, so the file opens cleanly in Excel (filter on
-`sort_order`), pandas or SQL. Three side-by-side blocks or blank-line-separated tables look
-fine to a person but break every parser. A fourth sort order would add rows, not columns.
-`sorted_by_value` shows the exact value each row was sorted on, so the article-stripping
-can be verified by eye.
+The three orders:
 
-Details of the orders:
+- `votes_desc` sorts by number of votes. I read "votes" as the count. The average rating
+  is in the file as well.
+- `title` sorts by the full title, ignoring case and accents.
+- `title_ignoring_article` does the same after removing one leading article.
 
-- **votes_desc** – I read "sort by votes" as the *number* of votes, highest first. The
-  rating is in the file too, in case the average was meant.
-- **title** – the full title. Comparison ignores case and accents, so "Élite" sorts under E.
-- **title_ignoring_article** – same, after removing one leading article.
+The articles are in [`movie_picks/data/articles.json`](movie_picks/data/articles.json),
+grouped by language. Adding "An", or a new language, is an edit to that file. No code
+changes. English, French, Spanish, German, Italian and Portuguese are there now.
 
-**Articles are data, not code.** They live in
-[`movie_picks/data/articles.json`](movie_picks/data/articles.json), keyed by language.
-Adding "An", or Spanish articles, is a one-line edit to that file (English, French,
-Spanish, German, Italian and Portuguese are already there). Three rules worth knowing:
+Two details about articles:
 
-- An article must be a whole word: "A.I." and "Anchorman" are untouched, and a title that
-  is only an article ("A") is kept.
-- Elided articles work: `l'` strips "L'Avventura" to "Avventura".
-- Foreign articles apply only to untranslated titles. Titles are requested in English, so
-  English articles always apply; the original language's articles apply only when TMDB
-  kept the original title. "La Haine" (French, untranslated) sorts under H, while
-  "La La Land" (an English title) and "Die Hard" are left alone.
+- An article has to be a whole word, so "A.I." and "Anchorman" are left alone.
+- Titles are requested in English, so English articles always apply. Articles of another
+  language apply only when the title is still in that language. "La Haine" sorts under H.
+  "Die Hard" is not treated as starting with a German article.
 
 ## What "similar" means
 
-TMDB's `/similar` and `/recommendations` endpoints are never called (a test asserts it).
+The program does not call TMDB's `/similar` or `/recommendations`. A test checks this.
 
-**The measure.** A movie's attributes (each keyword, genre, director, top-5 cast member
-and production company) form its fingerprint. Each attribute has a weight:
+I compare movies on five kinds of attributes: keywords, genres, director, the five lead
+actors and production companies. Shared attributes do not all count the same. Sharing
+the keyword "giant worm" says a lot, because very few movies have it. Sharing the genre
+"Drama" says little. So each attribute is weighted by how rare it is. This is inverse
+document frequency, the same idea text search uses.
+
+Each kind of attribute also has a fixed weight: keywords 1, genres 2, director 0.5, cast
+0.5, companies 0.25. I set these by judgement. What a movie is about should count for
+more than who made it. They are in `config.py`.
 
 ```
-weight = rarity of the attribute (IDF)  x  trust in that type of attribute
-similarity(source, candidate) =
-    weight of the source's attributes the candidate also has
-    ---------------------------------------------------------
-    weight of all of the source's attributes
+similarity = weight of the source movie's attributes that the candidate also has
+             ------------------------------------------------------------------
+             weight of all of the source movie's attributes
 ```
 
-- **Rarity** is inverse document frequency, `log(N / movies with the attribute)`. Sharing
-  the keyword "giant worm" (a handful of movies) counts for far more than sharing the genre
-  "Drama" (thousands). One rule covers all five attribute types, so there is no separate
-  formula per type. It also handles studios without special cases: a shared major
-  distributor means almost nothing, a shared Pixar or Studio Ghibli means a lot.
-- **Trust** is five numbers in `config.py`: keywords 1.0, genres 2.0, director 0.5,
-  cast 0.5, companies 0.25. What a movie is about says more than who made it; genres are
-  doubled because they are curated and always present, but rarity already keeps them small.
-- The score is between 0 and 1 and splits exactly into one contribution per type. Those
-  contributions are columns in the CSV.
+The score runs from 0 to 1. I chose this measure because every score can be explained
+from its row in the CSV. The row shows which keywords, people and companies matched and
+how much each kind added.
 
-Why this and not something heavier (embeddings, collaborative filtering): every score can
-be explained from the CSV row alone, it needs no training data, and it costs no extra
-requests.
+### Finding candidates
 
-**Finding candidates.** TMDB has about a million movies and reading one movie's keywords
-costs a request, so comparing against everything is impossible. Two stages instead:
+Reading one movie's keywords costs one request, so I cannot compare against all of TMDB.
+For each attribute of the source movie, the program runs one `/discover/movie` search for
+other movies that have it. This gives a few hundred candidates per movie. Each search
+also returns how many movies have that attribute in total, and that count is the rarity
+figure, so it costs no extra requests. The program then fetches full details for the 60
+most promising candidates and scores those.
 
-1. *Search.* For every attribute of the source movie, one `/discover/movie` search for
-   other movies that have it (plus one for its genre combination as a safety net). TMDB
-   filters on its side. Each search also returns the total match count, which is exactly
-   the document frequency the rarity weights need, so IDF costs no extra requests.
-2. *Shortlist, then profile.* The few hundred candidates are scored with the same formula
-   using only what the searches revealed. That is a lower bound of the true score. Only
-   the top 60 per source get a detail request (keywords, cast, crew), and are then scored
-   exactly.
+A candidate needs at least 200 votes and 40 minutes of runtime. It can be from any year.
 
-Candidates must have at least 200 votes and be feature length. They may come from any
-year.
+### Picking the three
 
-**Choosing the 3.** Best score first, with three rules:
+The three highest scores win, with two rules:
 
-- **At most one movie per franchise** (`--max-per-franchise`, default 1). Otherwise the
-  three movies most similar to *Dune: Part Two* are three Dune films: correct but
-  uninformative. One sequel is kept, because leaving it out would look like a miss; the
-  other two slots go to films the measure had to find. The `same_franchise` column flags it.
-- A top-10 movie is never recommended as "similar".
-- No movie is recommended twice, so the file holds 30 distinct movies.
+- At most one movie from the same franchise. Otherwise the three movies most similar to
+  *Dune: Part Two* are three Dune films. `--max-per-franchise` changes the limit.
+- A movie already in the top 10 is not used, and no movie is used twice. The file always
+  has 30 different movies.
 
-**The second CSV** has one row per pick: source, similar movie, `similarity_score`, a
-`confidence` label, the five `*_contribution` columns (they sum to the score), the shared
-keywords/genres/people/companies, and a `why` column in plain words, for example:
+### The second CSV
 
-> `same franchise (Dune Collection); keywords: sand dune, giant creature, messiah; genres: Science Fiction, Adventure; cast: Rebecca Ferguson, Timothée Chalamet`
+Each row has the source movie, the similar movie, the score, how much each kind of
+attribute contributed (these add up to the score), the shared items, and a `why` column:
 
-`confidence` is `high` (score of 0.30 or more), `medium` (0.15 or more) or `low`. Three
-movies are always returned, so when the evidence is thin the file says so instead of
-presenting a weak match as a strong one. In the 2024 sample 8 picks are high, 16 medium
-and 6 low.
+> `same franchise (Dune Collection); keywords: sand dune, giant creature, messiah; genres: Science Fiction, Adventure; cast: Rebecca Ferguson, Timothée Chalamet; director: Denis Villeneuve; companies: Legendary Pictures`
 
-**Keyword clean-up.** TMDB has a block of "tone" tags (sincere, approving, wistful…). They
-are sparsely applied, so IDF sees them as rare and they dominated matches: *Finch* was
-paired with *The Drop* for being "unassuming". These, and production tags like "sequel",
-are listed in [`ignored_keywords.json`](movie_picks/data/ignored_keywords.json), another
-data file.
+There is also a `confidence` column: `high` for a score of 0.30 or more, `medium` for
+0.15 or more, `low` below that. The program always returns three movies, even when the
+best matches are weak. This column marks those cases.
 
-### Does it work? A check against a known answer
+### Checking it
 
-"Similar" has no ground truth, with one exception: a movie's sequels are similar to it by
-any definition. `python -m eval.sequel_benchmark` takes 63 popular franchise movies from
-six years, switches the franchise cap off, and asks whether a sibling is ranked in the top 3.
+There is no correct answer for "similar", so I checked the results in two ways. Both
+run against the live API.
 
-| Variant | Sibling in top 3 | Mean reciprocal rank |
-|---|---|---|
-| **As shipped** | **95%** | **0.92** |
-| All five types trusted equally | 94% | 0.94 |
-| Without keywords | 94% | 0.92 |
-| Without genres | 90% | 0.89 |
-| Without director | 94% | 0.91 |
-| Without cast | 89% | 0.84 |
-| Without companies | 94% | 0.91 |
-| Keywords only | 75% | 0.70 |
-| Genres only | 27% | 0.22 |
+**Sequels.** A movie's sequels should rank near the top by any definition.
+`python -m eval.sequel_benchmark` takes 63 franchise movies, turns the franchise rule
+off, and checks whether a sequel or prequel lands in the top 3. It does for 95% of them.
 
-What I take from it: every attribute type contributes, and no single type is enough.
-The differences between the top rows are one or two movies out of 63, so they do not
-rank the variants. The benchmark also rewards cast, director and studio by construction,
-since sequels share all three. On non-franchise films, trusting people and studios as
-much as content gave visibly worse picks: for *The Count of Monte Cristo* (2024) it
-returned unrelated comedies by the same directors. So the benchmark is used as a check
-and an ablation, not as a target to optimise.
+**TMDB's own recommendations.** The program never calls `/recommendations` or `/similar`
+to produce its output. `python -m eval.tmdb_agreement` calls them afterwards, only to
+grade the finished picks. `/recommendations` is based on what TMDB users do, so I used
+its top 40 as the reference. For the top 10 movies of 2019, 2021, 2023 and 2024:
 
-Production companies were added last, and measured the same way: the "without companies"
-row is the version before. Beyond the benchmark, the picks for four years (120 movies)
-were compared before and after. *Cruella* gained *101 Dalmatians*, *Poor Things* gained
-two other Yorgos Lanthimos films, *John Wick: Chapter 4* gained *Ballerina*. A weight of
-0.5 brought the same-directors' comedies back for *Monte Cristo*, hence 0.25.
+| | Found in TMDB's top 40 recommendations |
+|---|---|
+| This program's 3 picks | 36 of 120 (30%) |
+| The top 3 of TMDB's `/similar` | 1 of 120 (1%) |
 
-## Code organisation
+25 of the 40 source movies have at least one pick that TMDB also recommends. I would
+not expect full agreement, because TMDB's list reflects viewing habits and mine reflects
+content. The second row is there for scale: it is what TMDB's own content-based list
+scores on the same test. It stays at 1 of 120 when given the same 200-vote floor as my
+candidates. I did not tune anything to raise the 30%. [NOTES.md](NOTES.md) explains why.
+
+[NOTES.md](NOTES.md) has the full sequel table, including what happens when each kind of
+attribute is removed.
+
+## Code layout
 
 ```
 movie_picks/
-  cli.py            arguments, wiring, console summary
-  bootstrap.py      builds the object graph from Settings
-  config.py         every tunable in one frozen dataclass; API key loading
-  models.py         Movie, MovieProfile (the only code that reads TMDB JSON)
-  pipeline.py       the use case: year -> best -> similar
-  ranking.py        RankingStrategy, BayesianRating, eligibility
-  titles.py         article stripping, sort orders
-  output.py         CSV and manifest writers
-  tmdb/             client.py (HTTP, retries, rate limit), cache.py, api.py (endpoints)
-  similarity/       features.py, rarity.py, scoring.py, recall.py, recommender.py, service.py
-  data/             articles.json, ignored_keywords.json
-eval/               sequel_benchmark.py, best_comparison.py (not used by the app)
-tests/              76 unit and end-to-end tests against a fake TMDB
+  cli.py          arguments and console output
+  bootstrap.py    builds the objects from Settings
+  config.py       all settings in one place; loads the API key
+  models.py       Movie and MovieProfile; the only code that reads TMDB JSON
+  pipeline.py     year -> best movies -> similar movies
+  ranking.py      the "best" score
+  titles.py       article removal and the sort orders
+  output.py       CSV and manifest writers
+  tmdb/           HTTP client (retries, rate limit), cache, endpoints
+  similarity/     attributes, rarity, scoring, candidate search, picking
+  data/           articles.json, ignored_keywords.json
+eval/             checks against the live API; the program does not use them
+tests/
 ```
 
-Dependencies point one way: `cli → pipeline → ranking / similarity → tmdb.api → tmdb.client`.
-Only `client.py` does network I/O and only `output.py` writes files.
-
-| To change… | Edit |
+| To change | Edit |
 |---|---|
-| Add an article or a language | `data/articles.json` |
-| Ignore a noisy keyword | `data/ignored_keywords.json` |
-| Add a sort order | one `SortOrder` entry in `titles.py` |
-| Change the definition of "best" | a new class with a `rank()` method in `ranking.py` |
-| Add a similarity attribute (e.g. original language) | one line in `similarity/features.py`, one weight in `config.py`; search, scoring, CSV columns and the `why` text follow. Production companies were added this way |
+| Articles or languages | `data/articles.json` |
+| A sort order | add one `SortOrder` in `titles.py` |
+| The definition of "best" | add a class with a `rank()` method in `ranking.py` |
+| A kind of similarity attribute | one line in `similarity/features.py` and one weight in `config.py` |
 | Any threshold or weight | `config.py` |
+
+Production companies were added the last way, after everything else was written. The
+search, the scoring and the CSV columns picked the new attribute up without changes.
 
 ## Performance
 
-Measured on my laptop for 2024:
+For 2024 on my laptop, a first run sends 762 requests and takes 21 seconds. A second run
+within 24 hours reads from a local SQLite cache and takes about a second.
 
-| Run | Requests sent | Time |
-|---|---|---|
-| Cold (empty cache) | 762 | 21 s |
-| Warm (cached) | 0 | 0.6 s |
-
-- **Concurrency:** 16 worker threads over one pooled HTTPS session. Each stage is batched
-  across all 10 movies, so the run is four bursts of requests (year pool, source
-  profiles, searches, candidate profiles) rather than 10 sequential rounds.
-- **Rate limiting:** a shared limiter holds all threads to 40 requests/s, under TMDB's
-  limit of about 50. The cold run is therefore bounded by the limit, not by the code:
-  762 requests at 40/s is 19 s. HTTP 429 and 5xx are retried with backoff.
-- **Fewer requests:** `append_to_response` fetches keywords and credits with the movie in
-  one call; the shortlist step avoids profiling about 80% of candidates; document
-  frequencies are a by-product of the searches.
-- **Cache:** responses are stored in one SQLite file for 24 hours. The API key is never
-  part of a cache key, a log line or an error message.
+- Requests go out on 16 threads, in batches that cover all 10 movies at once.
+- A shared rate limiter keeps the program at 40 requests per second, under TMDB's limit
+  of about 50. Most of the 21 seconds is this limit.
+- 429 and 5xx responses are retried with a growing delay.
+- Keywords and credits come with the movie details in a single request
+  (`append_to_response`).
+- Only 60 candidates per movie get a details request.
 
 ## Assumptions and trade-offs
 
-- **Titles are English** (`en-US`), so some foreign films appear under translated titles.
-- **"Year" is TMDB's primary release year.**
-- **Asymmetric similarity.** The score measures how much of the *source* the candidate
-  covers, not the reverse. This means only source attributes need rarity weights, all of
-  which are exact. The cost: a candidate with a very long keyword list has more chances
-  to match.
-- **Search depth.** Each attribute search reads only the first page (20 most-voted
-  matches). Rare attributes have fewer than 20 matches, so they are complete; for common
-  ones, less-voted matches can be missed. Those carry little weight anyway.
-- **Director counts** come from `with_crew`, which matches any crew role, so a
-  director-producer looks slightly more common than they are.
-- **Keyword quality is TMDB's.** A movie with few or very unusual keywords gets weak
-  matches (the picks for *I'm Still Here* score 0.08). These rows are labelled
-  `confidence: low` in the CSV rather than hidden.
-- **The confidence thresholds (0.30, 0.15) are judgement calls**, set by reading the
-  output of several years. They are settings, not constants.
-- **Franchises are TMDB collections.** The one-per-franchise rule only sees what TMDB
-  groups into a collection. For *Guardians of the Galaxy Vol. 3* (2023) the picks include
-  both *Vol. 2* and *The Guardians of the Galaxy Holiday Special*, because the special is
-  not in the collection.
-- **Quality is not part of similarity.** A similar movie can be a poor one; the candidate
-  vote floor only keeps out obscure titles.
-- **The ignored-keyword list is hand-curated** and certainly incomplete.
-- **Tried and dropped:** co-occurrence in TMDB user lists as a "people who liked X"
-  signal. For *Dune*, the first 20 of 1,659 lists were mostly personal "Watched" lists and
-  the top co-occurring titles were simply recent releases. Cleaning that would take
-  hundreds of requests per movie.
-- **Tried and dropped:** preferring the more widely seen movie when two scores are within
-  5% of each other. Over 40 source movies it changed 12 picks, about as many for the
-  worse as for the better, and it mixes popularity into a measure that is meant to be
-  about similarity only.
+- Titles are requested in English, so some foreign films appear under a translated title.
+- "Year" means TMDB's primary release year.
+- The score measures how much of the source movie a candidate covers, and not the other
+  way round. A candidate with a very long keyword list has more chances to match.
+- Each attribute search reads only the first page, the 20 most-voted matches. Rare
+  attributes have fewer matches than that. For common ones some matches are missed, but
+  common attributes carry little weight.
+- Results depend on TMDB's keywords. A movie with few keywords, or unusual ones, gets
+  weak matches. For 2024 the picks for *I'm Still Here* score 0.08. They are marked `low`.
+- The franchise rule uses TMDB collections. *The Guardians of the Galaxy Holiday Special*
+  is not in the Guardians collection, so it can appear next to *Vol. 2*.
+- Similarity ignores quality. A similar movie can be a bad one.
 
-## What I would improve with more time
+## With more time
 
-- A symmetric variant of the score with a length penalty, compared on the benchmark.
-- A second, less biased benchmark (for example, human-curated "if you liked X" lists).
-- Async I/O (`httpx`) instead of threads, and conditional requests (ETags) for the cache.
-- Structured logging and a `--verbose` flag; the run is quiet apart from the summary.
-- Package it (`pyproject.toml`, console script) and add CI with a type checker.
-- Recorded real TMDB responses as test fixtures, in addition to the hand-written fake.
+- Try a score that also penalises candidates with very long attribute lists.
+- Build a reference that measures similarity itself, for example hand-made "if you liked
+  X" lists. Both checks I have are indirect.
+- Record real TMDB responses for the tests. The fake is written by hand.
+- Add logging, a `pyproject.toml` and CI with a type checker.
 
 ## What I used AI for
 
 I used Claude Code (Anthropic's coding agent) throughout. It wrote the code, the tests
 and the first draft of this README under my direction, and ran the experiments. The
-design was worked out in conversation with it: I questioned its first proposal as too
+design was worked out in conversation with it. I questioned its first proposal as too
 generic, asked how candidates would be found without downloading TMDB, and challenged
-whether the one-per-franchise rule was what the brief wanted. Several of its own ideas
-were dropped after measuring them (user-list co-occurrence, per-type scores with
-hand-set weights, fitting weights on sequel data).
+whether the one-per-franchise rule was what the brief wanted. Several ideas were dropped
+after measuring them. They are listed in [NOTES.md](NOTES.md).
