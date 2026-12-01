@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from typing import Collection, Iterable
+from typing import Collection, Iterable, Sequence
 
 from ..models import MovieProfile
 from .scoring import Similarity, SimilarityScorer
@@ -18,6 +18,7 @@ class Recommendation:
     rank: int                # 1 = most similar to the source
     movie: MovieProfile
     similarity: Similarity
+    confidence: str = ""     # how much evidence backs the pick, e.g. "low"
 
     @property
     def same_collection(self) -> bool:
@@ -41,10 +42,17 @@ class Recommendation:
 
 
 class Recommender:
-    def __init__(self, scorer: SimilarityScorer, per_movie: int, max_per_collection: int) -> None:
+    def __init__(
+        self,
+        scorer: SimilarityScorer,
+        per_movie: int,
+        max_per_collection: int,
+        confidence_levels: Sequence[tuple[str, float]] = (),
+    ) -> None:
         self._scorer = scorer
         self._per_movie = per_movie
         self._max_per_collection = max_per_collection
+        self._confidence_levels = tuple(confidence_levels)
 
     def rank(
         self, source: MovieProfile, candidates: Iterable[MovieProfile]
@@ -84,5 +92,14 @@ class Recommender:
                 if per_collection[collection] >= self._max_per_collection:
                     continue
                 per_collection[collection] += 1
-            picked.append(Recommendation(source, len(picked) + 1, candidate, similarity))
+            picked.append(Recommendation(
+                source, len(picked) + 1, candidate, similarity,
+                self._confidence(similarity.score),
+            ))
         return picked
+
+    def _confidence(self, score: float) -> str:
+        for label, minimum in self._confidence_levels:
+            if score >= minimum:
+                return label
+        return "low"

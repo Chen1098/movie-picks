@@ -156,6 +156,7 @@ class CsvOutputTest(unittest.TestCase):
         self.assertEqual(first["same_franchise"], "yes")
         self.assertIn("desert", first["shared_keywords"])
         self.assertTrue(first["why"].startswith("same franchise"))
+        self.assertIn(first["confidence"], {"high", "medium", "low"})
 
 
 if __name__ == "__main__":

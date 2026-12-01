@@ -17,6 +17,7 @@ KEYWORDS = {
     10: "desert", 11: "prophecy", 12: "space opera", 13: "robot",
     14: "based on novel or book", 15: "wedding", 16: "talking animal",
 }
+COMPANIES = {300: "Sandworm Pictures", 301: "Toon Studio"}
 PEOPLE = {100: "Dana Director", 101: "Other Director", 200: "Ava Actor", 201: "Ben Actor"}
 
 
@@ -32,6 +33,7 @@ class FakeMovie:
     directors: Sequence[int] = ()
     cast: Sequence[int] = ()
     collection: int | None = None
+    companies: Sequence[int] = ()
     runtime: int = 120
     original_title: str | None = None
     original_language: str = "en"
@@ -57,6 +59,9 @@ class FakeMovie:
             "cast": [{"id": p, "name": PEOPLE[p], "order": i} for i, p in enumerate(self.cast)],
             "crew": [{"id": p, "name": PEOPLE[p], "job": "Director"} for p in self.directors],
         }
+        body["production_companies"] = [
+            {"id": c, "name": COMPANIES[c]} for c in self.companies
+        ]
         body["belongs_to_collection"] = (
             {"id": self.collection, "name": f"Collection {self.collection}"}
             if self.collection else None
@@ -95,6 +100,8 @@ class FakeTmdbClient:
             if "with_crew" in params and params["with_crew"] not in movie.directors:
                 return False
             if "with_cast" in params and params["with_cast"] not in movie.cast:
+                return False
+            if "with_companies" in params and params["with_companies"] not in movie.companies:
                 return False
             if "with_genres" in params:
                 wanted = {int(g) for g in str(params["with_genres"]).split(",")}

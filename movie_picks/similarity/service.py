@@ -59,7 +59,10 @@ def find_similar(
     """Return recommendations for each source (in order) and the feature names."""
     gathered = gather_candidates(sources, api, settings)
     recommender = Recommender(
-        gathered.scorer, settings.similar_per_movie, settings.max_per_collection
+        gathered.scorer,
+        settings.similar_per_movie,
+        settings.max_per_collection,
+        settings.confidence_levels,
     )
     recommendations: list[Recommendation] = []
     taken = set(excluded_ids)

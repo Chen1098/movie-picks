@@ -1,31 +1,31 @@
 ﻿sort_order,position,title,sorted_by_value,release_date,vote_count,vote_average,best_score,best_rank,tmdb_id
-votes_desc,1,Deadpool & Wolverine,9917,2024-07-24,9917,7.585,7.4619,4,533535
-votes_desc,2,Dune: Part Two,9098,2024-02-27,9098,8.144,7.9327,2,693134
-votes_desc,3,Inside Out 2,7208,2024-06-11,7208,7.537,7.3838,6,1022789
-votes_desc,4,The Wild Robot,6909,2024-09-12,6909,8.306,8.0109,1,1184918
-votes_desc,5,Furiosa: A Mad Max Saga,5437,2024-05-22,5437,7.438,7.2669,9,786892
-votes_desc,6,Sonic the Hedgehog 3,3564,2024-12-19,3564,7.600,7.3178,8,939243
-votes_desc,7,Flow,3209,2024-08-29,3209,8.042,7.5982,3,823219
-votes_desc,8,The Count of Monte Cristo,2207,2024-06-28,2207,7.890,7.3873,5,1084736
-votes_desc,9,Transformers One,1870,2024-09-11,1870,7.974,7.3836,7,698687
-votes_desc,10,I'm Still Here,1241,2024-09-19,1241,7.908,7.2177,10,1000837
-title,1,Deadpool & Wolverine,deadpool & wolverine,2024-07-24,9917,7.585,7.4619,4,533535
-title,2,Dune: Part Two,dune: part two,2024-02-27,9098,8.144,7.9327,2,693134
-title,3,Flow,flow,2024-08-29,3209,8.042,7.5982,3,823219
-title,4,Furiosa: A Mad Max Saga,furiosa: a mad max saga,2024-05-22,5437,7.438,7.2669,9,786892
-title,5,I'm Still Here,i'm still here,2024-09-19,1241,7.908,7.2177,10,1000837
-title,6,Inside Out 2,inside out 2,2024-06-11,7208,7.537,7.3838,6,1022789
-title,7,Sonic the Hedgehog 3,sonic the hedgehog 3,2024-12-19,3564,7.600,7.3178,8,939243
-title,8,The Count of Monte Cristo,the count of monte cristo,2024-06-28,2207,7.890,7.3873,5,1084736
-title,9,The Wild Robot,the wild robot,2024-09-12,6909,8.306,8.0109,1,1184918
-title,10,Transformers One,transformers one,2024-09-11,1870,7.974,7.3836,7,698687
-title_ignoring_article,1,The Count of Monte Cristo,count of monte cristo,2024-06-28,2207,7.890,7.3873,5,1084736
-title_ignoring_article,2,Deadpool & Wolverine,deadpool & wolverine,2024-07-24,9917,7.585,7.4619,4,533535
-title_ignoring_article,3,Dune: Part Two,dune: part two,2024-02-27,9098,8.144,7.9327,2,693134
-title_ignoring_article,4,Flow,flow,2024-08-29,3209,8.042,7.5982,3,823219
-title_ignoring_article,5,Furiosa: A Mad Max Saga,furiosa: a mad max saga,2024-05-22,5437,7.438,7.2669,9,786892
-title_ignoring_article,6,I'm Still Here,i'm still here,2024-09-19,1241,7.908,7.2177,10,1000837
-title_ignoring_article,7,Inside Out 2,inside out 2,2024-06-11,7208,7.537,7.3838,6,1022789
-title_ignoring_article,8,Sonic the Hedgehog 3,sonic the hedgehog 3,2024-12-19,3564,7.600,7.3178,8,939243
-title_ignoring_article,9,Transformers One,transformers one,2024-09-11,1870,7.974,7.3836,7,698687
-title_ignoring_article,10,The Wild Robot,wild robot,2024-09-12,6909,8.306,8.0109,1,1184918
+votes_desc,1,Deadpool & Wolverine,9922,2024-07-24,9922,7.586,7.4628,4,533535
+votes_desc,2,Dune: Part Two,9104,2024-02-27,9104,8.100,7.8949,2,693134
+votes_desc,3,Inside Out 2,7210,2024-06-11,7210,7.537,7.3837,6,1022789
+votes_desc,4,The Wild Robot,6910,2024-09-12,6910,8.306,8.0108,1,1184918
+votes_desc,5,Furiosa: A Mad Max Saga,5438,2024-05-22,5438,7.438,7.2669,9,786892
+votes_desc,6,Sonic the Hedgehog 3,3565,2024-12-19,3565,7.594,7.3134,8,939243
+votes_desc,7,Flow,3211,2024-08-29,3211,8.042,7.5982,3,823219
+votes_desc,8,The Count of Monte Cristo,2208,2024-06-28,2208,7.889,7.3866,5,1084736
+votes_desc,9,Transformers One,1870,2024-09-11,1870,7.974,7.3834,7,698687
+votes_desc,10,I'm Still Here,1242,2024-09-19,1242,7.909,7.2181,10,1000837
+title,1,Deadpool & Wolverine,deadpool & wolverine,2024-07-24,9922,7.586,7.4628,4,533535
+title,2,Dune: Part Two,dune: part two,2024-02-27,9104,8.100,7.8949,2,693134
+title,3,Flow,flow,2024-08-29,3211,8.042,7.5982,3,823219
+title,4,Furiosa: A Mad Max Saga,furiosa: a mad max saga,2024-05-22,5438,7.438,7.2669,9,786892
+title,5,I'm Still Here,i'm still here,2024-09-19,1242,7.909,7.2181,10,1000837
+title,6,Inside Out 2,inside out 2,2024-06-11,7210,7.537,7.3837,6,1022789
+title,7,Sonic the Hedgehog 3,sonic the hedgehog 3,2024-12-19,3565,7.594,7.3134,8,939243
+title,8,The Count of Monte Cristo,the count of monte cristo,2024-06-28,2208,7.889,7.3866,5,1084736
+title,9,The Wild Robot,the wild robot,2024-09-12,6910,8.306,8.0108,1,1184918
+title,10,Transformers One,transformers one,2024-09-11,1870,7.974,7.3834,7,698687
+title_ignoring_article,1,The Count of Monte Cristo,count of monte cristo,2024-06-28,2208,7.889,7.3866,5,1084736
+title_ignoring_article,2,Deadpool & Wolverine,deadpool & wolverine,2024-07-24,9922,7.586,7.4628,4,533535
+title_ignoring_article,3,Dune: Part Two,dune: part two,2024-02-27,9104,8.100,7.8949,2,693134
+title_ignoring_article,4,Flow,flow,2024-08-29,3211,8.042,7.5982,3,823219
+title_ignoring_article,5,Furiosa: A Mad Max Saga,furiosa: a mad max saga,2024-05-22,5438,7.438,7.2669,9,786892
+title_ignoring_article,6,I'm Still Here,i'm still here,2024-09-19,1242,7.909,7.2181,10,1000837
+title_ignoring_article,7,Inside Out 2,inside out 2,2024-06-11,7210,7.537,7.3837,6,1022789
+title_ignoring_article,8,Sonic the Hedgehog 3,sonic the hedgehog 3,2024-12-19,3565,7.594,7.3134,8,939243
+title_ignoring_article,9,Transformers One,transformers one,2024-09-11,1870,7.974,7.3834,7,698687
+title_ignoring_article,10,The Wild Robot,wild robot,2024-09-12,6910,8.306,8.0108,1,1184918

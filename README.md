@@ -28,7 +28,7 @@ The key can also be supplied as the `TMDB_API_KEY` environment variable.
 Tests use an in-memory fake of TMDB, so they need neither a key nor a network:
 
 ```
-python -m unittest discover -s tests -t .      # 74 tests, well under a second
+python -m unittest discover -s tests -t .      # 76 tests, well under a second
 ```
 
 ## What "best" means
@@ -48,9 +48,9 @@ Sorting by raw rating is not an option. This is what it returns
 
 | # | Highest raw rating (2024) | rating | votes | This program | rating | votes |
 |---|---|---|---|---|---|---|
-| 1 | Top 10 staTues tHat CriEd bloOd | 10.0 | 1 | The Wild Robot | 8.3 | 6,909 |
-| 2 | Another Day | 10.0 | 1 | Dune: Part Two | 8.1 | 9,098 |
-| 3 | Il furto di smash | 10.0 | 1 | Flow | 8.0 | 3,209 |
+| 1 | Top 10 staTues tHat CriEd bloOd | 10.0 | 1 | The Wild Robot | 8.3 | 6,910 |
+| 2 | Another Day | 10.0 | 1 | Dune: Part Two | 8.1 | 9,104 |
+| 3 | Il furto di smash | 10.0 | 1 | Flow | 8.0 | 3,211 |
 
 How movies with very few votes are handled, in three layers:
 
@@ -75,9 +75,9 @@ bound is below the 10th pick's score, the top 10 is exact. The manifest records 
 
 | sort_order | position | title | sorted_by_value | vote_count | … |
 |---|---|---|---|---|---|
-| votes_desc | 1 | Deadpool & Wolverine | 9917 | 9917 | |
-| title | 8 | The Count of Monte Cristo | the count of monte cristo | 2207 | |
-| title_ignoring_article | 1 | The Count of Monte Cristo | count of monte cristo | 2207 | |
+| votes_desc | 1 | Deadpool & Wolverine | 9922 | 9922 | |
+| title | 8 | The Count of Monte Cristo | the count of monte cristo | 2208 | |
+| title_ignoring_article | 1 | The Count of Monte Cristo | count of monte cristo | 2208 | |
 
 Why this layout: one header and one schema, so the file opens cleanly in Excel (filter on
 `sort_order`), pandas or SQL. Three side-by-side blocks or blank-line-separated tables look
@@ -109,8 +109,8 @@ Spanish, German, Italian and Portuguese are already there). Three rules worth kn
 
 TMDB's `/similar` and `/recommendations` endpoints are never called (a test asserts it).
 
-**The measure.** A movie's attributes (each keyword, genre, director and top-5 cast
-member) form its fingerprint. Each attribute has a weight:
+**The measure.** A movie's attributes (each keyword, genre, director, top-5 cast member
+and production company) form its fingerprint. Each attribute has a weight:
 
 ```
 weight = rarity of the attribute (IDF)  x  trust in that type of attribute
@@ -122,11 +122,12 @@ similarity(source, candidate) =
 
 - **Rarity** is inverse document frequency, `log(N / movies with the attribute)`. Sharing
   the keyword "giant worm" (a handful of movies) counts for far more than sharing the genre
-  "Drama" (thousands). One rule covers all four attribute types, so there is no separate
-  formula per type.
-- **Trust** is four numbers in `config.py`: keywords 1.0, genres 2.0, director 0.5,
-  cast 0.5. What a movie is about says more than who made it; genres are doubled because
-  they are curated and always present, but rarity already keeps them small.
+  "Drama" (thousands). One rule covers all five attribute types, so there is no separate
+  formula per type. It also handles studios without special cases: a shared major
+  distributor means almost nothing, a shared Pixar or Studio Ghibli means a lot.
+- **Trust** is five numbers in `config.py`: keywords 1.0, genres 2.0, director 0.5,
+  cast 0.5, companies 0.25. What a movie is about says more than who made it; genres are
+  doubled because they are curated and always present, but rarity already keeps them small.
 - The score is between 0 and 1 and splits exactly into one contribution per type. Those
   contributions are columns in the CSV.
 
@@ -158,11 +159,16 @@ year.
 - A top-10 movie is never recommended as "similar".
 - No movie is recommended twice, so the file holds 30 distinct movies.
 
-**The second CSV** has one row per pick: source, similar movie, `similarity_score`, the
-four `*_contribution` columns (they sum to the score), the shared keywords/genres/people,
-and a `why` column in plain words, for example:
+**The second CSV** has one row per pick: source, similar movie, `similarity_score`, a
+`confidence` label, the five `*_contribution` columns (they sum to the score), the shared
+keywords/genres/people/companies, and a `why` column in plain words, for example:
 
 > `same franchise (Dune Collection); keywords: sand dune, giant creature, messiah; genres: Science Fiction, Adventure; cast: Rebecca Ferguson, Timothée Chalamet`
+
+`confidence` is `high` (score of 0.30 or more), `medium` (0.15 or more) or `low`. Three
+movies are always returned, so when the evidence is thin the file says so instead of
+presenting a weak match as a strong one. In the 2024 sample 8 picks are high, 16 medium
+and 6 low.
 
 **Keyword clean-up.** TMDB has a block of "tone" tags (sincere, approving, wistful…). They
 are sparsely applied, so IDF sees them as rare and they dominated matches: *Finch* was
@@ -178,21 +184,29 @@ six years, switches the franchise cap off, and asks whether a sibling is ranked 
 
 | Variant | Sibling in top 3 | Mean reciprocal rank |
 |---|---|---|
-| **As shipped** | **94%** | **0.91** |
-| All four types trusted equally | 97% | 0.93 |
-| Without keywords | 92% | 0.87 |
-| Without genres | 89% | 0.87 |
-| Without director | 92% | 0.88 |
-| Without cast | 89% | 0.81 |
+| **As shipped** | **95%** | **0.92** |
+| All five types trusted equally | 94% | 0.94 |
+| Without keywords | 94% | 0.92 |
+| Without genres | 90% | 0.89 |
+| Without director | 94% | 0.91 |
+| Without cast | 89% | 0.84 |
+| Without companies | 94% | 0.91 |
 | Keywords only | 75% | 0.70 |
 | Genres only | 27% | 0.22 |
 
 What I take from it: every attribute type contributes, and no single type is enough.
-Equal trust scores slightly higher (2 movies out of 63), and I still did not ship it. This
-benchmark rewards cast and director by construction, since sequels share both. On
-non-franchise films equal trust gave visibly worse picks: for *The Count of Monte Cristo*
-(2024) it returned two unrelated comedies by the same directors. So the benchmark is used
-as a check and an ablation, not as a target to optimise.
+The differences between the top rows are one or two movies out of 63, so they do not
+rank the variants. The benchmark also rewards cast, director and studio by construction,
+since sequels share all three. On non-franchise films, trusting people and studios as
+much as content gave visibly worse picks: for *The Count of Monte Cristo* (2024) it
+returned unrelated comedies by the same directors. So the benchmark is used as a check
+and an ablation, not as a target to optimise.
+
+Production companies were added last, and measured the same way: the "without companies"
+row is the version before. Beyond the benchmark, the picks for four years (120 movies)
+were compared before and after. *Cruella* gained *101 Dalmatians*, *Poor Things* gained
+two other Yorgos Lanthimos films, *John Wick: Chapter 4* gained *Ballerina*. A weight of
+0.5 brought the same-directors' comedies back for *Monte Cristo*, hence 0.25.
 
 ## Code organisation
 
@@ -210,7 +224,7 @@ movie_picks/
   similarity/       features.py, rarity.py, scoring.py, recall.py, recommender.py, service.py
   data/             articles.json, ignored_keywords.json
 eval/               sequel_benchmark.py, best_comparison.py (not used by the app)
-tests/              74 unit and end-to-end tests against a fake TMDB
+tests/              76 unit and end-to-end tests against a fake TMDB
 ```
 
 Dependencies point one way: `cli → pipeline → ranking / similarity → tmdb.api → tmdb.client`.
@@ -222,7 +236,7 @@ Only `client.py` does network I/O and only `output.py` writes files.
 | Ignore a noisy keyword | `data/ignored_keywords.json` |
 | Add a sort order | one `SortOrder` entry in `titles.py` |
 | Change the definition of "best" | a new class with a `rank()` method in `ranking.py` |
-| Add a similarity attribute (e.g. production company) | one line in `similarity/features.py`, one weight in `config.py`; search, scoring, CSV columns and the `why` text follow |
+| Add a similarity attribute (e.g. original language) | one line in `similarity/features.py`, one weight in `config.py`; search, scoring, CSV columns and the `why` text follow. Production companies were added this way |
 | Any threshold or weight | `config.py` |
 
 ## Performance
@@ -231,7 +245,7 @@ Measured on my laptop for 2024:
 
 | Run | Requests sent | Time |
 |---|---|---|
-| Cold (empty cache) | 723 | 19 s |
+| Cold (empty cache) | 762 | 21 s |
 | Warm (cached) | 0 | 0.6 s |
 
 - **Concurrency:** 16 worker threads over one pooled HTTPS session. Each stage is batched
@@ -239,7 +253,7 @@ Measured on my laptop for 2024:
   profiles, searches, candidate profiles) rather than 10 sequential rounds.
 - **Rate limiting:** a shared limiter holds all threads to 40 requests/s, under TMDB's
   limit of about 50. The cold run is therefore bounded by the limit, not by the code:
-  723 requests at 40/s is 18 s. HTTP 429 and 5xx are retried with backoff.
+  762 requests at 40/s is 19 s. HTTP 429 and 5xx are retried with backoff.
 - **Fewer requests:** `append_to_response` fetches keywords and credits with the movie in
   one call; the shortlist step avoids profiling about 80% of candidates; document
   frequencies are a by-product of the searches.
@@ -259,9 +273,11 @@ Measured on my laptop for 2024:
   ones, less-voted matches can be missed. Those carry little weight anyway.
 - **Director counts** come from `with_crew`, which matches any crew role, so a
   director-producer looks slightly more common than they are.
-- **Keyword quality is TMDB's.** A movie with few keywords gets weak matches
-  (*Cruella* has 8; its picks score around 0.2). The low score is visible in the CSV
-  rather than hidden.
+- **Keyword quality is TMDB's.** A movie with few or very unusual keywords gets weak
+  matches (the picks for *I'm Still Here* score 0.08). These rows are labelled
+  `confidence: low` in the CSV rather than hidden.
+- **The confidence thresholds (0.30, 0.15) are judgement calls**, set by reading the
+  output of several years. They are settings, not constants.
 - **Franchises are TMDB collections.** The one-per-franchise rule only sees what TMDB
   groups into a collection. For *Guardians of the Galaxy Vol. 3* (2023) the picks include
   both *Vol. 2* and *The Guardians of the Galaxy Holiday Special*, because the special is
@@ -273,6 +289,10 @@ Measured on my laptop for 2024:
   signal. For *Dune*, the first 20 of 1,659 lists were mostly personal "Watched" lists and
   the top co-occurring titles were simply recent releases. Cleaning that would take
   hundreds of requests per movie.
+- **Tried and dropped:** preferring the more widely seen movie when two scores are within
+  5% of each other. Over 40 source movies it changed 12 picks, about as many for the
+  worse as for the better, and it mixes popularity into a measure that is meant to be
+  about similarity only.
 
 ## What I would improve with more time
 

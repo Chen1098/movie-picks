@@ -3,7 +3,7 @@
 Each feature type says where the attribute lives on a profile and which
 /discover/movie filter finds other movies that have it.
 
-To add a type (say, production companies): expose it on ``MovieProfile``,
+To add a type (say, original language): expose it on ``MovieProfile``,
 add one line here and give it a weight in ``Settings.feature_weights``.
 Candidate search, scoring, the CSV columns and the written explanation all
 iterate over this list, so nothing else changes.
@@ -32,4 +32,5 @@ FEATURE_TYPES: tuple[FeatureType, ...] = (
     FeatureType("genres", lambda profile: profile.genres, "with_genres"),
     FeatureType("director", lambda profile: profile.directors, "with_crew"),
     FeatureType("cast", lambda profile: profile.cast, "with_cast"),
+    FeatureType("companies", lambda profile: profile.companies, "with_companies"),
 )

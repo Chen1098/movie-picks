@@ -7,10 +7,11 @@ from movie_picks.similarity.rarity import FeatureRarity
 from movie_picks.similarity.recommender import Recommender
 from movie_picks.similarity.scoring import SimilarityScorer
 
-EQUAL_WEIGHTS = {"keywords": 1.0, "genres": 1.0, "director": 1.0, "cast": 1.0}
+EQUAL_WEIGHTS = {feature_type.name: 1.0 for feature_type in FEATURE_TYPES}
 
 
-def profile(movie_id, *, keywords=(), genres=(), directors=(), cast=(), collection=None, votes=500):
+def profile(movie_id, *, keywords=(), genres=(), directors=(), cast=(), companies=(),
+            collection=None, votes=500):
     names = lambda ids: {i: f"name-{i}" for i in ids}
     return MovieProfile(
         movie=Movie(movie_id, f"Movie {movie_id}", "", "en", "2020-01-01", votes, 7.0),
@@ -20,6 +21,7 @@ def profile(movie_id, *, keywords=(), genres=(), directors=(), cast=(), collecti
         cast=names(cast),
         collection_id=collection,
         collection_name=f"Collection {collection}" if collection else None,
+        companies=names(companies),
     )
 
 
@@ -133,6 +135,24 @@ class RecommenderTest(unittest.TestCase):
         self.assertTrue(pick.same_collection)
         self.assertIn("same franchise (Collection 77)", pick.explanation())
         self.assertIn("keywords:", pick.explanation())
+
+    def test_shared_production_company_counts(self):
+        source = profile(1, keywords=[1], companies=[40])
+        same_studio = profile(2, companies=[40])
+        result = scorer().score_profiles(source, same_studio)
+        self.assertGreater(result.contributions["companies"], 0)
+        self.assertEqual(result.shared["companies"], ("name-40",))
+
+
+class ConfidenceTest(unittest.TestCase):
+    def test_label_follows_the_score(self):
+        source = profile(1, keywords=range(10))
+        candidates = [profile(2, keywords=range(8)), profile(3, keywords=range(2)),
+                      profile(4, keywords=range(1))]
+        recommender = Recommender(scorer(), 3, 1,
+                                  confidence_levels=(("high", 0.30), ("medium", 0.15)))
+        labels = [p.confidence for p in recommender.recommend(source, candidates)]
+        self.assertEqual(labels, ["high", "medium", "low"])
 
 
 if __name__ == "__main__":

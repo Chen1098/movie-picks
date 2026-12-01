@@ -38,13 +38,14 @@ def weights(**overrides: float) -> dict[str, float]:
 
 VARIANTS = {
     "default (as shipped)": weights(),
-    "all types trusted equally": weights(keywords=1, genres=1, director=1, cast=1),
+    "all types trusted equally": {name: 1.0 for name in weights()},
     "without keywords": weights(keywords=0),
     "without genres": weights(genres=0),
     "without director": weights(director=0),
     "without cast": weights(cast=0),
-    "keywords only": weights(genres=0, director=0, cast=0),
-    "genres only": weights(keywords=0, director=0, cast=0),
+    "without companies": weights(companies=0),
+    "keywords only": {**dict.fromkeys(weights(), 0.0), "keywords": 1.0},
+    "genres only": {**dict.fromkeys(weights(), 0.0), "genres": 1.0},
 }
 
 

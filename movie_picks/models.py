@@ -6,7 +6,7 @@ constructors below are the only place that knows the wire format.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Collection, Mapping
 
 
@@ -61,6 +61,7 @@ class MovieProfile:
     cast: Mapping[int, str]
     collection_id: int | None = None
     collection_name: str | None = None
+    companies: Mapping[int, str] = field(default_factory=dict)  # production companies
 
     @property
     def id(self) -> int:
@@ -97,4 +98,5 @@ class MovieProfile:
             cast={c["id"]: c["name"] for c in billed[:cast_size]},
             collection_id=collection.get("id"),
             collection_name=collection.get("name"),
+            companies={c["id"]: c["name"] for c in data.get("production_companies", [])},
         )

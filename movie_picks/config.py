@@ -39,6 +39,9 @@ class Settings:
     shortlist_size: int = 60         # candidates per movie that get a full profile
     max_per_collection: int = 1      # cap on movies from one franchise per source
     unique_across_sources: bool = True  # never recommend the same movie twice
+    # Labels for the ``confidence`` column: the first level whose minimum
+    # score is reached; anything lower is "low".
+    confidence_levels: tuple[tuple[str, float], ...] = (("high", 0.30), ("medium", 0.15))
     # Trust in each type of attribute. Rarity is handled separately (IDF),
     # so these only say how much a type tells us about what a movie is like.
     feature_weights: Mapping[str, float] = field(
@@ -47,6 +50,7 @@ class Settings:
             "genres": 2.0,     # curated and always present, but coarse (low rarity)
             "director": 0.5,   # who made it says less than what it is about
             "cast": 0.5,
+            "companies": 0.25,  # a studio has a house style (Pixar, Ghibli, A24)
         }
     )
 

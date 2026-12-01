@@ -66,7 +66,7 @@ def write_similar_movies_csv(
     header = [
         "source_best_rank", "source_title", "source_tmdb_id",
         "similar_rank", "similar_title", "similar_tmdb_id", "similar_release_year",
-        "similarity_score",
+        "similarity_score", "confidence",
         *[f"{name}_contribution" for name in feature_names],
         "why",
         *[f"shared_{name}" for name in feature_names],
@@ -78,7 +78,7 @@ def write_similar_movies_csv(
         rows.append([
             best_rank.get(rec.source.id, ""), rec.source.movie.title, rec.source.id,
             rec.rank, movie.title, movie.id, movie.release_year,
-            f"{rec.similarity.score:.4f}",
+            f"{rec.similarity.score:.4f}", rec.confidence,
             *[f"{rec.similarity.contributions[name]:.4f}" for name in feature_names],
             rec.explanation(),
             *[_LIST_SEPARATOR.join(rec.similarity.shared[name]) for name in feature_names],
