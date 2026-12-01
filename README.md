@@ -1,5 +1,7 @@
 # Movie Picks
 
+Chen Xu · chenxu1098@gmail.com
+
 Give it a year. It asks [TMDB](https://www.themoviedb.org/documentation/api) for that
 year's movies and writes two CSV files:
 
