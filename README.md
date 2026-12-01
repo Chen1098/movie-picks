@@ -35,9 +35,9 @@ python -m unittest discover -s tests -t .
 
 ### "Best" is a weighted rating
 
-$$
-\text{score} \;=\; \frac{v}{v+m}\,R \;+\; \frac{m}{v+m}\,C
-$$
+```math
+\text{score} = \frac{v}{v+m} R + \frac{m}{v+m} C
+```
 
 - $R$ is the movie's rating and $v$ is its number of votes.
 - $C$ is the average rating of the year's movies.
@@ -85,13 +85,13 @@ Sharing the genre "Drama" says little. So each attribute is weighted by how rare
 This is the idea behind text search (inverse document frequency). I know it from my
 research at NYU on information retrieval (SPRAWL), where BM25 scoring is built on it.
 
-$$
-\text{similarity}(s, c) \;=\;
-\frac{\displaystyle\sum_{a \,\in\, A_s \cap A_c} w_{k(a)} \cdot \text{rarity}(a)}
-     {\displaystyle\sum_{a \,\in\, A_s} w_{k(a)} \cdot \text{rarity}(a)}
-\qquad\text{with}\qquad
-\text{rarity}(a) \;=\; \ln\frac{N+1}{n_a+1}
-$$
+```math
+\text{similarity}(s, c) =
+\frac{\displaystyle\sum_{a \in A_s \cap A_c} w_{k(a)} \cdot \text{rarity}(a)}
+     {\displaystyle\sum_{a \in A_s} w_{k(a)} \cdot \text{rarity}(a)}
+\qquad \text{with} \qquad
+\text{rarity}(a) = \ln\frac{N+1}{n_a+1}
+```
 
 In words: the share of the source movie's attributes that the candidate also has, from
 0 to 1.
