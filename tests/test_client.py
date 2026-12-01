@@ -85,6 +85,14 @@ class TmdbClientTest(unittest.TestCase):
         results = client(EchoSession(), max_workers=8).get_many(paths)
         self.assertEqual([r["path"] for r in results], [str(i) for i in range(50)])
 
+    def test_get_many_sends_identical_requests_once(self):
+        session = FakeSession(FakeResponse(body={"id": 1}))
+        batch = [("/discover/movie", {"with_genres": 18}), ("/movie/1", {}),
+                 ("/discover/movie", {"with_genres": 18})]
+        results = client(session).get_many(batch)
+        self.assertEqual(len(results), 3)
+        self.assertEqual(len(session.requests), 2)
+
 
 @mock.patch("movie_picks.tmdb.client.time.sleep", lambda _seconds: None)
 class CachingTest(unittest.TestCase):

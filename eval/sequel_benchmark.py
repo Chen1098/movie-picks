@@ -1,4 +1,4 @@
-"""Offline check of the similarity measure against a known answer.
+"""After-the-fact check of the similarity measure against a known answer.
 
 Run:  python -m eval.sequel_benchmark
 

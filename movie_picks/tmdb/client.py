@@ -59,7 +59,7 @@ class TmdbClient:
         cache: ResponseCache | None = None,
         session: requests.Session | None = None,
         max_workers: int = 16,
-        requests_per_second: float = 35.0,
+        requests_per_second: float = 48.0,
         timeout_seconds: float = 15.0,
         max_retries: int = 4,
     ) -> None:
@@ -94,12 +94,20 @@ class TmdbClient:
         return body
 
     def get_many(self, requests_: Sequence[Request]) -> list[Any]:
-        """Run many GETs concurrently; results keep the order of the input."""
+        """Run many GETs concurrently; results keep the order of the input.
+
+        Identical requests in one batch are sent once. Movies of the same
+        year share genres and keywords, so their searches overlap.
+        """
         if not requests_:
             return []
-        workers = min(self._max_workers, len(requests_))
+        keys = [self._cache_key(path, params) for path, params in requests_]
+        unique = dict(zip(keys, requests_))  # one request per distinct key
+        workers = min(self._max_workers, len(unique))
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            return list(pool.map(lambda request: self.get(*request), requests_))
+            bodies = pool.map(lambda request: self.get(*request), unique.values())
+            by_key = dict(zip(unique, bodies))
+        return [by_key[key] for key in keys]
 
     # -- internals ----------------------------------------------------------
 

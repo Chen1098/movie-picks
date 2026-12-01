@@ -63,8 +63,11 @@ def find_best(
         "min_votes": settings.min_votes,
         **result.parameters,
     }
-    # Could a movie outside the pool have made the list? Prove it could not.
-    # (Only a question when the pool was cut off while still above min_votes.)
+    # Could a movie outside the pool have outscored our last pick? Check it,
+    # using the C and m this pool produced. (Only a question when the pool was
+    # cut off while still above min_votes.) This does not say a larger pool
+    # gives the same list: C and m are computed from the pool, so pool_size
+    # is part of the definition of "best", not only a performance limit.
     fewest_votes = min((movie.vote_count for movie in pool), default=0)
     truncated = found.total_results > len(pool) and fewest_votes >= settings.min_votes
     if truncated and top and "prior_votes_m" in result.parameters:
@@ -75,7 +78,7 @@ def find_best(
         )
         info["best_possible_outsider_score"] = round(bound, 4)
         info["lowest_selected_score"] = round(top[-1].score, 4)
-        info["pool_limit_cannot_change_result"] = bound < top[-1].score
+        info["no_outsider_can_outscore_the_list"] = bound < top[-1].score
     return top, info
 
 

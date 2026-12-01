@@ -36,7 +36,7 @@ class Settings:
     candidate_min_votes: int = 200   # ignore obscure movies as recommendations
     cast_size: int = 5               # top-billed actors that describe a movie
     genre_recall_pages: int = 2      # pages of same-genre-mix movies to recall
-    shortlist_size: int = 60         # candidates per movie that get a full profile
+    shortlist_size: int = 40         # candidates per movie that get a full profile
     max_per_collection: int = 1      # cap on movies from one franchise per source
     unique_across_sources: bool = True  # never recommend the same movie twice
     # Labels for the ``confidence`` column: the first level whose minimum
@@ -56,7 +56,7 @@ class Settings:
 
     # --- HTTP --------------------------------------------------------------
     max_workers: int = 16
-    requests_per_second: float = 40.0  # TMDB allows roughly 50 per second
+    requests_per_second: float = 48.0  # TMDB allows roughly 50; 429s are retried
     request_timeout_seconds: float = 15.0
     max_retries: int = 4
     cache_ttl_hours: float = 24.0

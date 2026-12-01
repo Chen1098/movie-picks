@@ -126,7 +126,10 @@ def best_possible_outsider_score(
 
     The pool holds the most-voted movies of the year, so an outsider has at
     most ``lowest_votes_in_pool`` votes and at most a perfect 10 rating. If
-    even that hypothetical movie scores below our last pick, limiting the
-    pool did not change the answer.
+    even that hypothetical movie scores below our last pick, no movie was
+    left out that would have made the list under the same C and m.
+
+    C and m themselves come from the pool, so this is not a claim about what
+    a different pool size would produce.
     """
     return BayesianRating.score(10.0, lowest_votes_in_pool, mean_rating, prior_votes)

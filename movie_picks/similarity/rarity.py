@@ -4,7 +4,7 @@ Sharing the keyword "giant worm" (a handful of movies) says far more than
 sharing the genre "Drama" (thousands). Inverse document frequency captures
 exactly that:
 
-    weight(feature) = log(N / number of movies that have the feature)
+    weight(feature) = log((N + 1) / (number of movies that have the feature + 1))
 
 N is the number of "established" movies (those passing the candidate
 filters), the same population recommendations are drawn from.

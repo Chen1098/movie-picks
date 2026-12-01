@@ -71,7 +71,7 @@ class TmdbApi:
         return results
 
     def profiles(self, movie_ids: Iterable[int]) -> dict[int, MovieProfile]:
-        """Fetch genres, keywords, cast and crew: one request per movie."""
+        """Fetch genres, keywords, cast, crew and companies: one request per movie."""
         ids = list(dict.fromkeys(movie_ids))  # de-duplicate, keep order
         params = {"language": self._language, "append_to_response": "keywords,credits"}
         bodies = self._client.get_many([(f"/movie/{movie_id}", params) for movie_id in ids])

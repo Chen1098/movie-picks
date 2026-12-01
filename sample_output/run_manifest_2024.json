@@ -1,6 +1,6 @@
 {
   "year": 2024,
-  "generated_at_utc": "2026-12-01T13:48:16+00:00",
+  "generated_at_utc": "2026-12-01T17:35:50+00:00",
   "outputs": [
     "top_movies_2024.csv",
     "similar_movies_2024.csv"
@@ -17,7 +17,7 @@
     "min_prior_votes": 300.0,
     "best_possible_outsider_score": 7.138,
     "lowest_selected_score": 7.2181,
-    "pool_limit_cannot_change_result": true
+    "no_outsider_can_outscore_the_list": true
   },
   "sort_orders": {
     "votes_desc": "Number of votes, highest first",
@@ -36,7 +36,7 @@
     "candidate_min_votes": 200,
     "cast_size": 5,
     "genre_recall_pages": 2,
-    "shortlist_size": 60,
+    "shortlist_size": 40,
     "max_per_collection": 1,
     "unique_across_sources": true,
     "confidence_levels": [
@@ -57,7 +57,7 @@
       "companies": 0.25
     },
     "max_workers": 16,
-    "requests_per_second": 40.0,
+    "requests_per_second": 48.0,
     "request_timeout_seconds": 15.0,
     "max_retries": 4,
     "cache_ttl_hours": 24.0,
@@ -66,13 +66,13 @@
     "cache_file": "tmdb.sqlite"
   },
   "api_usage": {
-    "network_requests": 762,
-    "cache_hits": 39,
+    "network_requests": 620,
+    "cache_hits": 3,
     "retries": 0
   },
   "timings": {
-    "best_movies_seconds": 2.07,
-    "similar_movies_seconds": 19.1,
-    "total_seconds": 21.17
+    "best_movies_seconds": 1.25,
+    "similar_movies_seconds": 12.76,
+    "total_seconds": 14.0
   }
 }

@@ -28,6 +28,17 @@ class ArgumentTest(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     parser.parse_args([bad])
 
+    def test_counts_must_be_positive(self):
+        # A negative --top-n would otherwise slice from the end of the ranking
+        # and return almost the whole pool.
+        parser = build_parser()
+        self.assertEqual(parser.parse_args(["2021", "--top-n", "5"]).top_n, 5)
+        for option in ("--top-n", "--similar-per-movie"):
+            for bad in ("0", "-3", "x"):
+                with self.subTest(option=option, bad=bad), mock.patch("sys.stderr", io.StringIO()):
+                    with self.assertRaises(SystemExit):
+                        parser.parse_args(["2021", option, bad])
+
 
 if __name__ == "__main__":
     unittest.main()

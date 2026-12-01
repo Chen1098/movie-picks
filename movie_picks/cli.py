@@ -32,6 +32,16 @@ def _year(text: str) -> int:
     return year
 
 
+def _positive_int(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"'{text}' is not a whole number") from None
+    if value < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     defaults = Settings()
     parser = argparse.ArgumentParser(
@@ -40,10 +50,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("year", type=_year, help="release year, e.g. 2021")
     parser.add_argument("-o", "--output-dir", type=Path, default=Path("output"))
-    parser.add_argument("--top-n", type=int, default=defaults.top_n)
-    parser.add_argument("--similar-per-movie", type=int, default=defaults.similar_per_movie)
+    parser.add_argument("--top-n", type=_positive_int, default=defaults.top_n)
+    parser.add_argument("--similar-per-movie", type=_positive_int, default=defaults.similar_per_movie)
     parser.add_argument(
-        "--max-per-franchise", type=int, default=defaults.max_per_collection,
+        "--max-per-franchise", type=_positive_int, default=defaults.max_per_collection,
         help="cap on similar movies from one franchise per source movie",
     )
     parser.add_argument("--no-cache", action="store_true", help="do not read or write the cache")

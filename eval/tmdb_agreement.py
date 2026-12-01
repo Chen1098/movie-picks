@@ -7,8 +7,11 @@ The application never calls /movie/{id}/recommendations or /movie/{id}/similar
 to grade the finished result against an independent reference:
 
 * /recommendations reflects what TMDB users do, so it is the reference.
-* /similar is TMDB's own content-based list. Graded against the same
-  reference, it shows what a content-based method can be expected to reach.
+* /similar is TMDB's own content-based list, graded against the same
+  reference for scale.
+* A popularity baseline, the most-voted movies with the same genres, shows
+  what the reference gives away for free: it rewards well-known movies, so a
+  method has to beat this to show it found anything.
 
 The second table repeats the measurement with other settings. It is a
 robustness check, not a tuning loop: 40 source movies are too few to choose
@@ -25,6 +28,7 @@ from movie_picks.bootstrap import Application, build_application
 from movie_picks.config import Settings
 from movie_picks.pipeline import run
 from movie_picks.ranking import BayesianRating
+from movie_picks.similarity.recall import candidate_filters
 
 YEARS = (2019, 2021, 2023, 2024)
 REFERENCE_PAGES = 2   # TMDB's top 40 recommendations
@@ -96,6 +100,25 @@ class Grader:
                 hits += sum(movie_id in self.reference(entry.movie.id) for movie_id in listed)
         return hits, total
 
+    def popularity_baseline(self) -> tuple[int, int]:
+        """Grade the most-voted movies that have all of the source's genres."""
+        api, settings = self._app.api, self._settings
+        hits = total = 0
+        for year in YEARS:
+            top = run(year, api, self._strategy, settings).top_movies
+            top_ids = [entry.movie.id for entry in top]
+            profiles = api.profiles(top_ids)
+            searches = [
+                ({**candidate_filters(settings),
+                  "with_genres": ",".join(str(g) for g in sorted(profiles[i].genres))}, 2)
+                for i in top_ids
+            ]
+            for movie_id, found in zip(top_ids, api.discover_many(searches)):
+                picks = [m.id for m in found.movies if m.id not in top_ids][:TOP_K]
+                total += len(picks)
+                hits += sum(pick in self.reference(movie_id) for pick in picks)
+        return hits, total
+
 
 def share(hits: int, total: int) -> str:
     return f"{hits}/{total} ({hits / total:.0%})" if total else "n/a"
@@ -112,6 +135,7 @@ def main() -> None:
     print("-" * 60)
     hits, total, _ = grader.program(base)
     print(f"{'this program':42} {share(hits, total)}")
+    print(f"{'most-voted movies with the same genres':42} {share(*grader.popularity_baseline())}")
     print(f"{'TMDB /similar':42} {share(*grader.tmdb_similar(min_votes=0))}")
     floor = base.candidate_min_votes
     print(f"{f'TMDB /similar, {floor}+ votes only':42} {share(*grader.tmdb_similar(floor))}")

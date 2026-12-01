@@ -117,8 +117,9 @@ def shortlist(
 
     Uses the real scoring formula on what recall already revealed: the
     searches a candidate appeared in, plus the genre ids every search result
-    carries. That is a lower bound of the candidate's true score, so only
-    the candidates that can plausibly win cost a detail request.
+    carries. That is an estimate of the candidate's true score (the searches
+    match any cast or crew role, the final score only leads and directors),
+    so only the candidates that can plausibly win cost a detail request.
     """
     def estimate(candidate: Candidate) -> float:
         known = {**candidate.known_shared, "genres": set(candidate.movie.genre_ids)}

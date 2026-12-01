@@ -1,6 +1,6 @@
 """The similarity measure itself.
 
-Think of a movie's attributes (each keyword, genre, director, lead actor) as
+Think of a movie's attributes (each keyword, genre, director, lead actor, company) as
 its fingerprint. Every attribute has a weight:
 
     weight = rarity of the attribute  x  trust in that type of attribute
