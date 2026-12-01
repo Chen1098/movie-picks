@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Sequence
@@ -50,7 +51,20 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def make_console_safe() -> None:
+    """Never let a movie title crash the console summary.
+
+    A redirected or legacy console stream may use an encoding (cp1252, ASCII)
+    that lacks a character in a title. Such characters are printed as '?'
+    instead of raising. The CSV files are always written as UTF-8.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    make_console_safe()
     args = build_parser().parse_args(argv)
     settings = Settings(
         top_n=args.top_n,

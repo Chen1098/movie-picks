@@ -28,7 +28,7 @@ The key can also be supplied as the `TMDB_API_KEY` environment variable.
 Tests use an in-memory fake of TMDB, so they need neither a key nor a network:
 
 ```
-python -m unittest discover -s tests -t .      # 71 tests, well under a second
+python -m unittest discover -s tests -t .      # 74 tests, well under a second
 ```
 
 ## What "best" means
@@ -210,7 +210,7 @@ movie_picks/
   similarity/       features.py, rarity.py, scoring.py, recall.py, recommender.py, service.py
   data/             articles.json, ignored_keywords.json
 eval/               sequel_benchmark.py, best_comparison.py (not used by the app)
-tests/              71 unit and end-to-end tests against a fake TMDB
+tests/              74 unit and end-to-end tests against a fake TMDB
 ```
 
 Dependencies point one way: `cli → pipeline → ranking / similarity → tmdb.api → tmdb.client`.
@@ -262,6 +262,10 @@ Measured on my laptop for 2024:
 - **Keyword quality is TMDB's.** A movie with few keywords gets weak matches
   (*Cruella* has 8; its picks score around 0.2). The low score is visible in the CSV
   rather than hidden.
+- **Franchises are TMDB collections.** The one-per-franchise rule only sees what TMDB
+  groups into a collection. For *Guardians of the Galaxy Vol. 3* (2023) the picks include
+  both *Vol. 2* and *The Guardians of the Galaxy Holiday Special*, because the special is
+  not in the collection.
 - **Quality is not part of similarity.** A similar movie can be a poor one; the candidate
   vote floor only keeps out obscure titles.
 - **The ignored-keyword list is hand-curated** and certainly incomplete.
